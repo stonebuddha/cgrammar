@@ -288,6 +288,7 @@ hexadecimal-digit-sequence:
   string-literal
  ( expression )
   generic-selection
+  __builtin_va_arg ( assignment-expression , type-name )
 
 (6.5.1.1) generic-selection:
   "_Generic" ( assignment-expression , generic-assoc-list )
@@ -330,7 +331,6 @@ hexadecimal-digit-sequence:
   sizeof unary-expression
   sizeof ( type-name )
   alignof ( type-name )
-  __builtin_va_arg ( assignment-expression , type-name )
 
 (6.5.3) unary-operator: one of
    & * + - ~ !

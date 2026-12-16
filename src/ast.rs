@@ -347,6 +347,12 @@ pub enum PrimaryExpression {
     QuotedString(String),
     Parenthesized(Box<Expression>),
     Generic(GenericSelection),
+    /// `__builtin_va_arg(ap, type)`, the preprocessed form of the `va_arg` macro.
+    /// A primary expression (as in GCC and Clang), so postfix operators may follow it.
+    VaArg {
+        ap: Box<Expression>,
+        type_name: TypeName,
+    },
     Error,
 }
 
@@ -420,10 +426,6 @@ pub enum UnaryExpression {
     Sizeof(Box<UnaryExpression>),
     SizeofType(TypeName),
     Alignof(TypeName),
-    VaArg {
-        ap: Box<Expression>,
-        type_name: TypeName,
-    },
 }
 
 /// Unary operators (6.5.3)

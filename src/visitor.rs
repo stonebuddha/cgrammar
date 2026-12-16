@@ -875,6 +875,10 @@ fn walk_primary_expression<'a, V: Visitor<'a> + ?Sized>(v: &mut V, pr: &'a Prima
         PrimaryExpression::EnumerationConstant(id) => v.visit_enum_constant(id),
         PrimaryExpression::Parenthesized(e) => v.visit_expression(e),
         PrimaryExpression::Generic(g) => v.visit_generic_selection(g),
+        PrimaryExpression::VaArg { ap, type_name } => {
+            tr!(v.visit_expression(ap));
+            v.visit_type_name(type_name)
+        }
         _ => V::Result::output(),
     }
 }
@@ -905,10 +909,6 @@ pub fn walk_unary_expression<'a, V: Visitor<'a> + ?Sized>(v: &mut V, u: &'a Unar
         }
         UnaryExpression::Sizeof(inner) => v.visit_unary_expression(inner),
         UnaryExpression::SizeofType(tn) | UnaryExpression::Alignof(tn) => v.visit_type_name(tn),
-        UnaryExpression::VaArg { ap, type_name } => {
-            tr!(v.visit_expression(ap));
-            v.visit_type_name(type_name)
-        }
     }
 }
 
@@ -2127,6 +2127,10 @@ pub fn walk_primary_expression_mut<'a, V: VisitorMut<'a> + ?Sized>(
         PrimaryExpression::EnumerationConstant(id) => v.visit_enum_constant_mut(id),
         PrimaryExpression::Parenthesized(e) => v.visit_expression_mut(e),
         PrimaryExpression::Generic(g) => v.visit_generic_selection_mut(g),
+        PrimaryExpression::VaArg { ap, type_name } => {
+            tr!(v.visit_expression_mut(ap));
+            v.visit_type_name_mut(type_name)
+        }
         _ => V::Result::output(),
     }
 }
@@ -2159,10 +2163,6 @@ pub fn walk_unary_expression_mut<'a, V: VisitorMut<'a> + ?Sized>(v: &mut V, u: &
         }
         UnaryExpression::Sizeof(inner) => v.visit_unary_expression_mut(inner),
         UnaryExpression::SizeofType(tn) | UnaryExpression::Alignof(tn) => v.visit_type_name_mut(tn),
-        UnaryExpression::VaArg { ap, type_name } => {
-            tr!(v.visit_expression_mut(ap));
-            v.visit_type_name_mut(type_name)
-        }
     }
 }
 

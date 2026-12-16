@@ -893,6 +893,19 @@ impl<'a, R: Render> Visitor<'a> for Printer<'a, R> {
                     pp.text(")")
                 })
             }
+            PrimaryExpression::VaArg { ap, type_name } => {
+                self.text("__builtin_va_arg")?;
+                self.text("(")?;
+                // Reset context since the call parens protect the argument expression
+                let old_ctx = self.extra;
+                self.extra = Context::default();
+                self.visit_expression(ap)?;
+                self.extra = old_ctx;
+                self.text(",")?;
+                self.space()?;
+                self.visit_type_name(type_name)?;
+                self.text(")")
+            }
             PrimaryExpression::Error => Ok(()),
         }
     }
@@ -960,15 +973,6 @@ impl<'a, R: Render> Visitor<'a> for Printer<'a, R> {
                 self.text("_Alignof")?;
                 self.text("(")?;
                 self.visit_type_name(tn)?;
-                self.text(")")
-            }
-            UnaryExpression::VaArg { ap, type_name } => {
-                self.text("__builtin_va_arg")?;
-                self.text("(")?;
-                self.visit_expression(ap)?;
-                self.text(",")?;
-                self.space()?;
-                self.visit_type_name(type_name)?;
                 self.text(")")
             }
         }

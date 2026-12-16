@@ -38,6 +38,7 @@ pub fn primary_expression<'a>() -> impl Parser<'a, Tokens<'a>, PrimaryExpression
         #[cfg(feature = "quasi-quote")]
         interpolation(),
         generic_selection().map(PrimaryExpression::Generic),
+        va_arg(), // must be before identifier, else __builtin_va_arg parses as a function call
         constant().map(PrimaryExpression::Constant),
         enumeration_constant().map(PrimaryExpression::EnumerationConstant),
         identifier().map(PrimaryExpression::Identifier),
@@ -51,6 +52,20 @@ pub fn primary_expression<'a>() -> impl Parser<'a, Tokens<'a>, PrimaryExpression
     ))
     .labelled("primiary expression")
     .as_context()
+}
+
+/// `__builtin_va_arg ( assignment-expression , type-name )` (GNU extension)
+pub fn va_arg<'a>() -> impl Parser<'a, Tokens<'a>, PrimaryExpression, Extra<'a>> + Clone {
+    keyword("__builtin_va_arg")
+        .ignore_then(
+            assignment_expression()
+                .map(Brand::into_inner)
+                .map(Box::new)
+                .then_ignore(punctuator(Punctuator::Comma))
+                .then(type_name())
+                .parenthesized(),
+        )
+        .map(|(ap, type_name)| PrimaryExpression::VaArg { ap, type_name })
 }
 
 /// (6.5.1) enumeration constant
@@ -232,16 +247,6 @@ pub fn unary_expression<'a>() -> impl Parser<'a, Tokens<'a>, UnaryExpression, Ex
 
     let sizeof_expr = keyword("sizeof").ignore_then(unary_expression()).map(Box::new);
 
-    let va_arg = keyword("__builtin_va_arg").ignore_then(
-        assignment_expression()
-            .map(Brand::into_inner)
-            .map(Box::new)
-            .then_ignore(punctuator(Punctuator::Comma))
-            .then(type_name())
-            .parenthesized()
-            .map(|(ap, type_name)| UnaryExpression::VaArg { ap, type_name }),
-    );
-
     let type_name = type_name()
         .parenthesized()
         .recover_with(recover_parenthesized(TypeName::Error));
@@ -260,7 +265,6 @@ pub fn unary_expression<'a>() -> impl Parser<'a, Tokens<'a>, UnaryExpression, Ex
         sizeof_expr.map(UnaryExpression::Sizeof),
         sizeof_type.map(UnaryExpression::SizeofType),
         alignof_type.map(UnaryExpression::Alignof),
-        va_arg, // must be before postfix, else __builtin_va_arg parses as a function call
         postfix.map(UnaryExpression::Postfix),
     ))
     .labelled("unary expression")
