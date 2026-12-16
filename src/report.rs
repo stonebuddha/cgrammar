@@ -29,7 +29,7 @@ impl fmt::Display for DiagnosticToken {
 
 /// Convert a parse error to an ariadne report for pretty printing.
 pub fn report<'a>(error: Error<'a>) -> ariadne::Report<'a, Span> {
-    use ariadne::{Label, Report, ReportKind};
+    use ariadne::{Config, IndexType, Label, Report, ReportKind};
     use chumsky::error::RichReason;
 
     let error = error.map_token(DiagnosticToken);
@@ -51,7 +51,12 @@ pub fn report<'a>(error: Error<'a>) -> ariadne::Report<'a, Span> {
         RichReason::Custom(msg) => msg.clone(),
     };
 
-    let mut builder = Report::build(ReportKind::Error, span).with_message(&message);
+    // Spans are byte offsets; ariadne defaults to char offsets, which misplaces
+    // labels after any non-ASCII text.
+    let config = Config::default().with_index_type(IndexType::Byte);
+    let mut builder = Report::build(ReportKind::Error, span)
+        .with_config(config)
+        .with_message(&message);
 
     builder = builder.with_label(Label::new(span).with_message(&message));
 

@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Parse `__builtin_va_arg(ap, type)` (the preprocessed form of the `va_arg` macro) as a new `PrimaryExpression::VaArg` variant, so postfix operators (`.`, `->`, `[]`, `()`) may follow it.
 
+### Fixed
+
+- Spans built by the parser (AST nodes and parse errors) now carry the source context of their first token. They used to carry the context of the *last* `#line` marker in the input, so `Span::at_context` and error reports named the wrong file.
+- Bracketed-group tokens (`( … )`, `[ … ]`, `{ … }`) and concatenated string literals that contain a `#line` marker now take the context at their start, not at their end.
+- Error reports show original line numbers (header and margin) instead of preprocessed ones, and index spans as bytes, so labels after non-ASCII text are no longer misplaced.
+
 ## [0.9.1](https://github.com/Wybxc/cgrammar/compare/v0.9.0...v0.9.1) - 2026-03-17
 
 ### Added

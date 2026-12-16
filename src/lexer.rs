@@ -163,8 +163,11 @@ mod lexer_core {
             Some(matched)
         }
 
-        pub fn make_span(&self, start: usize) -> Span {
-            Span::new(start..self.cursor, self.ctx_id)
+        /// The span from `start` to the cursor. `ctx_id` must be the context
+        /// captured at `start`: the current one may differ, since lexing a token
+        /// (a bracketed group, adjacent string literals) can skip `#line`s.
+        pub fn make_span(&self, start: usize, ctx_id: ContextId) -> Span {
+            Span::new(start..self.cursor, ctx_id)
         }
     }
 }
@@ -722,12 +725,13 @@ impl<'a> Lexer<'a> {
         F: Fn(BalancedTokenSequence) -> BalancedToken,
     {
         let start = self.cursor();
+        let start_ctx = self.ctx_id();
         if self.eat_if(open).is_some() {
             let mut inner = self.balanced_token_sequence();
             if self.eat_if(close).is_none() {
                 inner.closed = false;
             }
-            let span = self.make_span(start);
+            let span = self.make_span(start, start_ctx);
             return Some(Spanned::new(make_token(inner), span));
         }
         None
@@ -738,6 +742,7 @@ impl<'a> Lexer<'a> {
         self.skip_whitespace();
 
         let start = self.cursor();
+        let start_ctx = self.ctx_id();
 
         // Parenthesized: ( balanced-token-sequence? )
         if let Some(token) = self.parse_bracketed('(', ')', BalancedToken::Parenthesized) {
@@ -756,45 +761,45 @@ impl<'a> Lexer<'a> {
 
         // String literal
         if let Some(sl) = self.string_literal() {
-            let span = self.make_span(start);
+            let span = self.make_span(start, start_ctx);
             return Some(Spanned::new(BalancedToken::StringLiteral(sl), span));
         }
 
         // Quoted string (backtick)
         if let Some(qs) = self.quoted_string() {
-            let span = self.make_span(start);
+            let span = self.make_span(start, start_ctx);
             return Some(Spanned::new(BalancedToken::QuotedString(qs), span));
         }
 
         // Template (quasi-quote)
         #[cfg(feature = "quasi-quote")]
         if let Some(t) = self.template() {
-            let span = self.make_span(start);
+            let span = self.make_span(start, start_ctx);
             return Some(Spanned::new(BalancedToken::Template(t), span));
         }
 
         // Constant (must try before identifier for true/false/nullptr)
         if let Some(c) = self.constant() {
-            let span = self.make_span(start);
+            let span = self.make_span(start, start_ctx);
             return Some(Spanned::new(BalancedToken::Constant(c), span));
         }
 
         // Identifier
         if let Some(id) = self.identifier() {
-            let span = self.make_span(start);
+            let span = self.make_span(start, start_ctx);
             return Some(Spanned::new(BalancedToken::Identifier(id), span));
         }
 
         // Punctuator
         if let Some(p) = self.punctuator() {
-            let span = self.make_span(start);
+            let span = self.make_span(start, start_ctx);
             return Some(Spanned::new(BalancedToken::Punctuator(p), span));
         }
 
         // Unknown token - any single character that doesn't match anything
         if !self.is_eof() && self.peek().is_some_and(|c| !c.is_whitespace()) {
             self.eat();
-            let span = self.make_span(start);
+            let span = self.make_span(start, start_ctx);
             return Some(Spanned::new(BalancedToken::Unknown, span));
         }
 
